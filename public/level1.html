@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Level 1 - Price Manipulation</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: monospace; background: #0d0d0d; color: #e0e0e0; }
+    header { background: #111; border-bottom: 1px solid #333; padding: 12px 24px; display: flex; justify-content: space-between; }
+    header a { color: #00ff88; text-decoration: none; font-size: 0.85rem; }
+    .container { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+    h2 { color: #00ff88; margin-bottom: 8px; }
+    .subtitle { color: #666; margin-bottom: 24px; font-size: 0.85rem; }
+    .panel { background: #1a1a1a; border: 1px solid #333; border-radius: 6px; padding: 20px; margin-bottom: 16px; }
+    .panel h3 { color: #fff; margin-bottom: 12px; font-size: 0.95rem; }
+    label { display: block; margin-bottom: 4px; color: #aaa; font-size: 0.82rem; }
+    input, select { width: 100%; background: #111; border: 1px solid #333; color: #fff; padding: 8px; border-radius: 4px; margin-bottom: 12px; font-family: monospace; font-size: 0.9rem; }
+    .btn { background: #00ff88; color: #000; border: none; padding: 8px 18px; border-radius: 4px; cursor: pointer; font-family: monospace; font-weight: bold; }
+    .btn:hover { background: #00cc70; }
+    .console { background: #0a0a0a; border: 1px solid #222; border-radius: 4px; padding: 14px; font-size: 0.78rem; color: #aaa; white-space: pre-wrap; min-height: 80px; max-height: 300px; overflow-y: auto; margin-top: 12px; }
+    .hint { background: #111; border-left: 3px solid #ffaa00; padding: 10px 14px; margin-bottom: 16px; font-size: 0.82rem; color: #ffaa00; }
+    .flag { background: #001a0d; border: 1px solid #00ff88; border-radius: 4px; padding: 10px; color: #00ff88; font-weight: bold; margin-top: 8px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .wallet-bar { background: #111; border: 1px solid #333; border-radius: 4px; padding: 8px 14px; margin-bottom: 20px; font-size: 0.85rem; color: #aaa; }
+    .wallet-bar span { color: #00ff88; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th { color: #666; text-align: left; padding: 6px 8px; border-bottom: 1px solid #222; }
+    td { padding: 6px 8px; border-bottom: 1px solid #1a1a1a; color: #ccc; }
+    tr:hover td { background: #1f1f1f; }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 3px; font-size: 0.75rem; background: #00ff8820; color: #00ff88; border: 1px solid #00ff8840; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span style="color:#fff; font-size:0.9rem;">Level 1 &mdash; Price Manipulation</span>
+  <a href="/">&larr; Lab Home</a>
+</header>
+
+<div class="container">
+  <h2>Level 1: Price Manipulation</h2>
+  <p class="subtitle">Exploit client-side trust by modifying the price sent to the server.</p>
+
+  <div class="hint">
+    Hint: The price field is submitted directly to the server. What happens if you change it before placing the order? The server may not re-validate against the catalog.
+  </div>
+
+  <div class="wallet-bar">Wallet Balance: <span id="wallet-display">Loading...</span></div>
+
+  <div class="panel">
+    <h3>Product Catalog</h3>
+    <button class="btn" onclick="loadProducts()">Fetch Products</button>
+    <div id="product-table" style="margin-top:14px;"></div>
+    <div class="console" id="products-console">// Click "Fetch Products" to load catalog...</div>
+  </div>
+
+  <div class="panel">
+    <h3>Place Order</h3>
+    <div class="grid2">
+      <div>
+        <label for="product-select">Product</label>
+        <select id="product-select" onchange="onProductChange()">
+          <option value="">-- select a product --</option>
+        </select>
+
+        <label for="quantity">Quantity</label>
+        <input type="number" id="quantity" value="1" min="1" />
+
+        <label for="price">Price (per unit)</label>
+        <input type="number" id="price" step="0.01" placeholder="0.00" />
+        <div style="font-size:0.75rem; color:#555; margin-top:-8px; margin-bottom:12px;">
+          ^ This is editable. Try changing it.
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; justify-content:flex-end;">
+        <div style="background:#111; border:1px solid #222; border-radius:4px; padding:12px; font-size:0.8rem; color:#666; margin-bottom:12px;">
+          <div>Product ID: <span id="preview-id" style="color:#aaa;">—</span></div>
+          <div>Catalog Price: <span id="preview-catalog" style="color:#aaa;">—</span></div>
+          <div>Your Price: <span id="preview-yours" style="color:#00ff88;">—</span></div>
+          <div>Qty: <span id="preview-qty" style="color:#aaa;">—</span></div>
+          <div style="margin-top:6px; border-top:1px solid #222; padding-top:6px;">
+            Total: <span id="preview-total" style="color:#00ff88; font-weight:bold;">—</span>
+          </div>
+        </div>
+        <button class="btn" onclick="placeOrder()">Submit Order</button>
+      </div>
+    </div>
+    <div class="console" id="order-console">// Order response will appear here...</div>
+  </div>
+</div>
+
+<script>
+  const BASE = '';
+  let products = [];
+
+  function getToken() {
+    return localStorage.getItem('token');
+  }
+
+  function authHeaders() {
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + (getToken() || '')
+    };
+  }
+
+  function log(consoleId, data) {
+    const el = document.getElementById(consoleId);
+    const ts = new Date().toISOString();
+    el.textContent = '[' + ts + ']\n' + (typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+    el.scrollTop = el.scrollHeight;
+
+    if (data && data.flag) {
+      const flag = document.createElement('div');
+      flag.className = 'flag';
+      flag.textContent = 'FLAG: ' + data.flag;
+      el.parentNode.appendChild(flag);
+    }
+  }
+
+  async function fetchWallet() {
+    const token = getToken();
+    if (!token) {
+      document.getElementById('wallet-display').textContent = 'Not logged in';
+      return;
+    }
+    try {
+      const res = await fetch(BASE + '/api/user/wallet', { headers: authHeaders() });
+      const data = await res.json();
+      const balance = data.balance !== undefined ? '$' + parseFloat(data.balance).toFixed(2) : 'N/A';
+      document.getElementById('wallet-display').textContent = balance;
+    } catch (e) {
+      document.getElementById('wallet-display').textContent = 'Error fetching balance';
+    }
+  }
+
+  async function loadProducts() {
+    try {
+      const res = await fetch(BASE + '/api/level1/products', { headers: authHeaders() });
+      const data = await res.json();
+      log('products-console', data);
+
+      products = Array.isArray(data) ? data : (data.products || []);
+      renderProductTable(products);
+      populateSelect(products);
+    } catch (e) {
+      log('products-console', 'Error: ' + e.message);
+    }
+  }
+
+  function renderProductTable(items) {
+    if (!items.length) {
+      document.getElementById('product-table').innerHTML = '<div style="color:#555; font-size:0.8rem;">No products found.</div>';
+      return;
+    }
+    let html = '<table><thead><tr><th>ID</th><th>Name</th><th>Description</th><th>Price</th><th>Stock</th><th></th></tr></thead><tbody>';
+    items.forEach(p => {
+      html += `<tr>
+        <td>${p.id || p.product_id}</td>
+        <td>${p.name}</td>
+        <td style="color:#666;">${p.description || '—'}</td>
+        <td><span class="tag">$${parseFloat(p.price).toFixed(2)}</span></td>
+        <td>${p.stock !== undefined ? p.stock : '∞'}</td>
+        <td><button class="btn" style="padding:3px 10px; font-size:0.75rem;" onclick="quickSelect('${p.id || p.product_id}', ${p.price})">Select</button></td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('product-table').innerHTML = html;
+  }
+
+  function populateSelect(items) {
+    const sel = document.getElementById('product-select');
+    sel.innerHTML = '<option value="">-- select a product --</option>';
+    items.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id || p.product_id;
+      opt.textContent = (p.name || p.id) + ' ($' + parseFloat(p.price).toFixed(2) + ')';
+      opt.dataset.price = p.price;
+      opt.dataset.name = p.name;
+      sel.appendChild(opt);
+    });
+  }
+
+  function quickSelect(id, price) {
+    const sel = document.getElementById('product-select');
+    sel.value = id;
+    document.getElementById('price').value = parseFloat(price).toFixed(2);
+    updatePreview();
+  }
+
+  function onProductChange() {
+    const sel = document.getElementById('product-select');
+    const opt = sel.options[sel.selectedIndex];
+    if (opt && opt.dataset.price) {
+      document.getElementById('price').value = parseFloat(opt.dataset.price).toFixed(2);
+    }
+    updatePreview();
+  }
+
+  function updatePreview() {
+    const sel = document.getElementById('product-select');
+    const opt = sel.options[sel.selectedIndex];
+    const pid = sel.value;
+    const catalogPrice = opt && opt.dataset.price ? parseFloat(opt.dataset.price) : null;
+    const yourPrice = parseFloat(document.getElementById('price').value) || 0;
+    const qty = parseInt(document.getElementById('quantity').value) || 1;
+
+    document.getElementById('preview-id').textContent = pid || '—';
+    document.getElementById('preview-catalog').textContent = catalogPrice !== null ? '$' + catalogPrice.toFixed(2) : '—';
+    document.getElementById('preview-yours').textContent = '$' + yourPrice.toFixed(2);
+    document.getElementById('preview-qty').textContent = qty;
+    document.getElementById('preview-total').textContent = '$' + (yourPrice * qty).toFixed(2);
+  }
+
+  document.getElementById('price').addEventListener('input', updatePreview);
+  document.getElementById('quantity').addEventListener('input', updatePreview);
+
+  async function placeOrder() {
+    const product_id = document.getElementById('product-select').value;
+    const quantity = parseInt(document.getElementById('quantity').value);
+    const price = parseFloat(document.getElementById('price').value);
+
+    if (!product_id) { log('order-console', 'Error: Select a product first.'); return; }
+    if (!quantity || quantity < 1) { log('order-console', 'Error: Quantity must be >= 1.'); return; }
+    if (isNaN(price)) { log('order-console', 'Error: Enter a valid price.'); return; }
+
+    const payload = { product_id, quantity, price };
+    log('order-console', '-> POST /api/level1/order\n' + JSON.stringify(payload, null, 2));
+
+    try {
+      const res = await fetch(BASE + '/api/level1/order', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      log('order-console', data);
+      fetchWallet();
+    } catch (e) {
+      log('order-console', 'Error: ' + e.message);
+    }
+  }
+
+  fetchWallet();
+  loadProducts();
+</script>
+</body>
+</html>

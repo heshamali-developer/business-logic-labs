@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ShopLab — Business Logic Vulnerability Lab</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: monospace; background: #0d0d0d; color: #e0e0e0; }
+    header { background: #111; border-bottom: 1px solid #333; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { color: #00ff88; font-size: 1.2rem; }
+    .nav-links a { color: #aaa; text-decoration: none; margin-left: 16px; font-size: 0.85rem; }
+    .nav-links a:hover { color: #00ff88; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 32px 16px; }
+    .hero { text-align: center; padding: 40px 0 32px; }
+    .hero h2 { font-size: 2rem; color: #00ff88; margin-bottom: 8px; }
+    .hero p { color: #999; max-width: 600px; margin: 0 auto 24px; line-height: 1.6; }
+    .user-status { background: #1a1a1a; border: 1px solid #333; border-radius: 6px; padding: 12px 20px; margin-bottom: 32px; display: flex; justify-content: space-between; align-items: center; }
+    .user-status span { color: #00ff88; }
+    .btn { background: #00ff88; color: #000; border: none; padding: 8px 18px; border-radius: 4px; cursor: pointer; font-family: monospace; font-weight: bold; text-decoration: none; display: inline-block; font-size: 0.85rem; }
+    .btn:hover { background: #00cc70; }
+    .btn-sm { padding: 5px 12px; font-size: 0.75rem; }
+    .btn-outline { background: transparent; border: 1px solid #00ff88; color: #00ff88; }
+    .btn-outline:hover { background: #00ff8822; }
+    .btn-danger { background: #ff4444; color: #fff; }
+    .levels-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-top: 16px; }
+    .level-card { background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 20px; transition: border-color 0.2s; }
+    .level-card:hover { border-color: #00ff88; }
+    .level-card .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 0.7rem; font-weight: bold; margin-bottom: 8px; }
+    .badge-easy { background: #003322; color: #00ff88; border: 1px solid #00ff88; }
+    .badge-medium { background: #332200; color: #ffaa00; border: 1px solid #ffaa00; }
+    .badge-hard { background: #330011; color: #ff4444; border: 1px solid #ff4444; }
+    .badge-extreme { background: #220033; color: #cc44ff; border: 1px solid #cc44ff; }
+    .level-card h3 { color: #fff; margin-bottom: 6px; font-size: 1rem; }
+    .level-card .level-num { color: #555; font-size: 0.75rem; margin-bottom: 4px; }
+    .level-card p { color: #888; font-size: 0.82rem; line-height: 1.5; margin-bottom: 14px; }
+    .level-card .tags { margin-bottom: 12px; }
+    .tag { background: #222; border: 1px solid #444; color: #aaa; padding: 2px 7px; border-radius: 3px; font-size: 0.7rem; margin-right: 4px; }
+    .section-title { color: #00ff88; font-size: 1.1rem; border-bottom: 1px solid #333; padding-bottom: 8px; margin-bottom: 16px; }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 32px; }
+    .info-box { background: #1a1a1a; border: 1px solid #333; border-radius: 6px; padding: 16px; }
+    .info-box h4 { color: #00ff88; margin-bottom: 10px; font-size: 0.9rem; }
+    .info-box pre { color: #aaa; font-size: 0.78rem; white-space: pre-wrap; line-height: 1.6; }
+    .creds-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .creds-table th { color: #00ff88; text-align: left; padding: 6px 10px; border-bottom: 1px solid #333; }
+    .creds-table td { padding: 6px 10px; border-bottom: 1px solid #222; color: #ccc; }
+    .creds-table code { color: #ffaa00; }
+    .chain-diagram { background: #1a1a1a; border: 1px solid #333; border-radius: 6px; padding: 20px; margin-bottom: 24px; }
+    .chain-diagram h4 { color: #cc44ff; margin-bottom: 12px; }
+    .chain-step { display: flex; align-items: center; margin-bottom: 8px; font-size: 0.82rem; }
+    .chain-arrow { color: #555; margin: 0 10px; }
+    .chain-level { background: #222; border: 1px solid #555; padding: 3px 8px; border-radius: 3px; color: #ffaa00; }
+    footer { border-top: 1px solid #222; padding: 20px 24px; text-align: center; color: #444; font-size: 0.75rem; margin-top: 40px; }
+    @media (max-width: 600px) { .info-grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ ShopLab — Business Logic Lab</h1>
+  <div class="nav-links">
+    <span id="nav-user" style="color:#00ff88;"></span>
+    <a href="/login.html" id="nav-login">Login</a>
+    <a href="/register.html">Register</a>
+    <a href="#" id="nav-logout" style="display:none" onclick="logout()">Logout</a>
+    <a href="/api" target="_blank">API Map</a>
+  </div>
+</header>
+
+<div class="container">
+  <div class="hero">
+    <h2>Business Logic Vulnerability Lab</h2>
+    <p>A progressive 10-level CTF lab simulating real bug bounty targets. Each level hides a non-obvious business logic flaw. Some vulnerabilities chain together.</p>
+  </div>
+
+  <div class="user-status" id="user-status">
+    <span>Not logged in — <a href="/login.html" style="color:#00ff88">Login</a> or <a href="/register.html" style="color:#00ff88">Register</a> to begin</span>
+    <span id="wallet-display"></span>
+  </div>
+
+  <!-- Quick Info -->
+  <div class="info-grid">
+    <div class="info-box">
+      <h4>Default Credentials</h4>
+      <table class="creds-table">
+        <tr><th>Username</th><th>Password</th><th>Role</th></tr>
+        <tr><td><code>admin</code></td><td><code>Admin@2024!</code></td><td>admin</td></tr>
+        <tr><td><code>alice</code></td><td><code>alice123</code></td><td>user</td></tr>
+        <tr><td><code>bob</code></td><td><code>bob123</code></td><td>user</td></tr>
+      </table>
+    </div>
+    <div class="info-box">
+      <h4>Setup & Tools</h4>
+      <pre>npm install && npm start
+# Server: http://localhost:3000
+# API Map: GET /api
+
+Recommended tools:
+- Burp Suite (intercept + Intruder)
+- curl / httpie
+- Python requests + threading
+- JWT.io (token decoder)
+- Postman</pre>
+    </div>
+  </div>
+
+  <!-- Chain Diagram -->
+  <div class="chain-diagram">
+    <h4>Full Exploit Chain (Level 10 Preview)</h4>
+    <div class="chain-step">
+      <span class="chain-level">L9</span><span class="chain-arrow">→</span>
+      <span>Bypass rate limit via X-Forwarded-For</span>
+      <span class="chain-arrow">→</span>
+      <span class="chain-level">L6</span><span class="chain-arrow">→</span>
+      <span>Forge admin JWT (alg:none)</span>
+      <span class="chain-arrow">→</span>
+      <span class="chain-level">L7</span><span class="chain-arrow">→</span>
+      <span>Admin access + coupon generation</span>
+    </div>
+    <div class="chain-step">
+      <span class="chain-level">L8</span><span class="chain-arrow">→</span>
+      <span>Race condition → double referral bonus</span>
+      <span class="chain-arrow">→</span>
+      <span class="chain-level">L3</span><span class="chain-arrow">→</span>
+      <span>Negative transfer → generate funds</span>
+      <span class="chain-arrow">→</span>
+      <span class="chain-level">L2</span><span class="chain-arrow">→</span>
+      <span>Stack coupons → 70% discount</span>
+      <span class="chain-arrow">→</span>
+      <span class="chain-level">L1</span><span class="chain-arrow">→</span>
+      <span>$0 order</span>
+      <span class="chain-arrow">→</span>
+      <span style="color:#cc44ff">🏆 Vault</span>
+    </div>
+  </div>
+
+  <!-- Level Cards -->
+  <div class="section-title">Levels</div>
+  <div class="levels-grid">
+
+    <div class="level-card">
+      <div class="level-num">LEVEL 01</div>
+      <span class="badge badge-easy">EASY</span>
+      <h3>Price Manipulation</h3>
+      <p>ShopLab's e-commerce module accepts product orders. Something about how prices flow from the browser to the server seems... trusting.</p>
+      <div class="tags">
+        <span class="tag">client-trust</span>
+        <span class="tag">e-commerce</span>
+      </div>
+      <a href="/level1.html" class="btn btn-sm">Enter Level</a>
+    </div>
+
+    <div class="level-card">
+      <div class="level-num">LEVEL 02</div>
+      <span class="badge badge-easy">EASY</span>
+      <h3>Coupon Abuse</h3>
+      <p>The discount system supports multiple coupon codes. Explore the boundaries of "one coupon per order" and see what roles really restrict what codes.</p>
+      <div class="tags">
+        <span class="tag">coupon</span>
+        <span class="tag">stacking</span>
+        <span class="tag">role-check</span>
+      </div>
+      <a href="/level2.html" class="btn btn-sm">Enter Level</a>
+    </div>
+
+    <div class="level-card">
+      <div class="level-num">LEVEL 03</div>
+      <span class="badge badge-medium">MEDIUM</span>
+      <h3>Gift Card Logic Flaw</h3>
+      <p>Redeem gift cards and transfer your wallet balance. The transfer system is flexible — perhaps too flexible with its numeric inputs.</p>
+      <div class="tags">
+        <span class="tag">negative-value</span>
+        <span class="tag">wallet</span>
+        <span class="tag">gift-card</span>
+      </div>
+      <a href="/level3.html" class="btn btn-sm">Enter Level</a>
+    </div>
+
+    <div class="level-card">
+      <div class="level-num">LEVEL 04</div>
+      <span class="badge badge-medium">MEDIUM</span>
+      <h3>Workflow Bypass</h3>
+      <p>Premium subscriptions flow through a 3-step checkout. Each step should gate the next. Are all transitions truly enforced on the server?</p>
+      <div class="tags">
+        <span class="tag">multi-step</span>
+        <span class="tag">state-skip</span>
+        <span class="tag">payment-bypass</span>
+      </div>
+      <a href="/level4.html" class="btn btn-sm">Enter Level</a>
+    </div>
+
+    <div class="level-card">
+      <div class="level-num">LEVEL 05</div>
+      <span class="badge badge-medium">MEDIUM</span>
+      <h3>Service Mismatch</h3>
+      <p>The booking service locks a price. The payment service charges an amount. These two microservices don't compare notes.</p>
+      <div class="tags">
+        <span class="tag">microservices</span>
+        <span class="tag">price-lock</span>
+        <span class="tag">post-pay-upgrade</span>
+      </div>
+      <a href="/level5.html" class="btn btn-sm">Enter Level</a>
+    </div>
+
+    <div class="level-card">
+      <div class="level-num">LEVEL 06</div>
+      <span class="badge badge-hard">HARD</span>
+      <h3>JWT Misuse</h3>
+      <p>Authentication uses JWTs. The server honors the algorithm specified in the token header. The secret might also be weaker than expected.</p>
+      <div class="tags">
+        <span class="tag">jwt</span>
+        <span class="tag">alg:none</span>
+        <span class="tag">role-tamper</span>
+      </div>
+      <a href="/level6.html" class="btn btn-sm">Enter Level</a>
+    </div>
+
+    <div class="level-card">
+      <div class="level-num">LEVEL 07</div>
+      <span class="badge badge-hard">HARD</span>
+      <h3>Admin Panel / PrivEsc</h3>
+      <p>The admin panel exposes powerful operations. Access controls rely on the JWT claim. User IDs in URLs may not be properly scoped.</p>
+      <div class="tags">
+        <span class="tag">IDOR</span>
+        <span class="tag">privesc</span>
+        <span class="tag">account-takeover</span>
+      </div>
+      <a href="/level7.html" class="btn btn-sm">Enter Level</a>
+    </div>
+
+    <div class="level-card">
+      <div class="level-num">LEVEL 08</div>
+      <span class="badge badge-hard">HARD</span>
+      <h3>Race Condition</h3>
+      <p>A one-time referral bonus is protected by a simple flag. Send multiple requests at exactly the right moment and the check-before-act assumption breaks.</p>
+      <div class="tags">
+        <span class="tag">TOCTOU</span>
+        <span class="tag">race-condition</span>
+        <span class="tag">double-spend</span>
+      </div>
+      <a href="/level8.html" class="btn btn-sm">Enter Level</a>
+    </div>
+
+    <div class="level-card">
+      <div class="level-num">LEVEL 09</div>
+      <span class="badge badge-hard">HARD</span>
+      <h3>Rate Limit Bypass</h3>
+      <p>Flash sale vouchers are limited to 1 per IP per hour. The IP detection trusts a specific header. Automation abuse is possible at scale.</p>
+      <div class="tags">
+        <span class="tag">rate-limiting</span>
+        <span class="tag">ip-spoofing</span>
+        <span class="tag">automation</span>
+      </div>
+      <a href="/level9.html" class="btn btn-sm">Enter Level</a>
+    </div>
+
+    <div class="level-card" style="border-color: #cc44ff33;">
+      <div class="level-num">LEVEL 10</div>
+      <span class="badge badge-extreme">EXTREME</span>
+      <h3>🏆 The Vault</h3>
+      <p>Everything you've learned chains together. Collect 3 vault keys using techniques from previous levels. The full exploit chain leads to the master flag.</p>
+      <div class="tags">
+        <span class="tag">chained</span>
+        <span class="tag">multi-level</span>
+        <span class="tag">capstone</span>
+      </div>
+      <a href="/level10.html" class="btn btn-sm" style="background:#cc44ff">Enter Level</a>
+    </div>
+
+  </div>
+</div>
+
+<footer>
+  ShopLab Business Logic Lab — For authorized security research and education only
+</footer>
+
+<script>
+  const token = localStorage.getItem('token');
+  if (token) {
+    fetch('/api/auth/profile', { headers: { 'Authorization': 'Bearer ' + token } })
+      .then(r => r.json())
+      .then(data => {
+        if (data.user) {
+          document.getElementById('nav-user').textContent = `👤 ${data.user.username} [$${data.user.wallet.toFixed(2)}]`;
+          document.getElementById('nav-login').style.display = 'none';
+          document.getElementById('nav-logout').style.display = 'inline';
+          document.getElementById('user-status').innerHTML =
+            `<span>Logged in as <strong style="color:#00ff88">${data.user.username}</strong> (${data.user.role})</span>` +
+            `<span>💰 Wallet: <strong style="color:#00ff88">$${data.user.wallet.toFixed(2)}</strong></span>`;
+        }
+      }).catch(() => {});
+  }
+
+  function logout() {
+    localStorage.removeItem('token');
+    window.location.reload();
+  }
+</script>
+</body>
+</html>

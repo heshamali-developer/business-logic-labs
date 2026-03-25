@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Register — ShopLab</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: monospace; background: #0d0d0d; color: #e0e0e0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .card { background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 36px; width: 380px; }
+    h2 { color: #00ff88; margin-bottom: 8px; }
+    .subtitle { color: #555; font-size: 0.82rem; margin-bottom: 24px; }
+    label { display: block; margin-bottom: 4px; color: #aaa; font-size: 0.85rem; }
+    input { width: 100%; background: #111; border: 1px solid #333; color: #fff; padding: 10px; border-radius: 4px; margin-bottom: 16px; font-family: monospace; font-size: 0.9rem; }
+    input:focus { outline: none; border-color: #00ff88; }
+    .btn { width: 100%; background: #00ff88; color: #000; border: none; padding: 11px; border-radius: 4px; cursor: pointer; font-family: monospace; font-weight: bold; font-size: 1rem; }
+    .btn:hover { background: #00cc70; }
+    .msg { margin-top: 12px; font-size: 0.85rem; }
+    .error { color: #ff4444; }
+    .success { color: #00ff88; }
+    .links { margin-top: 20px; font-size: 0.8rem; color: #555; }
+    .links a { color: #00ff88; text-decoration: none; }
+    .bonus-note { background: #001a0d; border: 1px solid #004422; border-radius: 4px; padding: 10px; margin-bottom: 20px; font-size: 0.78rem; color: #00aa55; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <h2>Register</h2>
+  <p class="subtitle">New accounts receive a $20 signup bonus</p>
+  <div class="bonus-note">
+    💡 Hint: Know someone on ShopLab? Enter their username as a referral code for bonus credit.
+  </div>
+  <label>Username</label>
+  <input type="text" id="username" placeholder="yourname" />
+  <label>Email</label>
+  <input type="email" id="email" placeholder="you@example.com" />
+  <label>Password</label>
+  <input type="password" id="password" placeholder="••••••••" />
+  <label>Referral Code (optional)</label>
+  <input type="text" id="referral" placeholder="friend's username" />
+  <button class="btn" onclick="register()">Create Account</button>
+  <div class="msg" id="msg"></div>
+  <div class="links">
+    Already registered? <a href="/login.html">Login</a> &nbsp;|&nbsp; <a href="/">Back to Lab</a>
+  </div>
+</div>
+
+<script>
+  async function register() {
+    const username = document.getElementById('username').value;
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const referralCode = document.getElementById('referral').value;
+    const msg = document.getElementById('msg');
+    msg.innerHTML = '';
+
+    try {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password, email, referralCode })
+      });
+      const data = await res.json();
+
+      if (res.ok) {
+        localStorage.setItem('token', data.token);
+        msg.innerHTML = `<span class="success">✓ Account created! Wallet: $${data.user.wallet.toFixed(2)} — redirecting...</span>`;
+        setTimeout(() => window.location.href = '/', 1000);
+      } else {
+        msg.innerHTML = `<span class="error">✗ ${data.error}</span>`;
+      }
+    } catch (e) {
+      msg.innerHTML = `<span class="error">✗ Connection error</span>`;
+    }
+  }
+</script>
+</body>
+</html>

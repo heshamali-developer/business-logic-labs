@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Level 3 - Gift Card Logic Flaw</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: monospace; background: #0d0d0d; color: #e0e0e0; }
+    header { background: #111; border-bottom: 1px solid #333; padding: 12px 24px; display: flex; justify-content: space-between; }
+    header a { color: #00ff88; text-decoration: none; font-size: 0.85rem; }
+    .container { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+    h2 { color: #00ff88; margin-bottom: 8px; }
+    .subtitle { color: #666; margin-bottom: 24px; font-size: 0.85rem; }
+    .panel { background: #1a1a1a; border: 1px solid #333; border-radius: 6px; padding: 20px; margin-bottom: 16px; }
+    .panel h3 { color: #fff; margin-bottom: 12px; font-size: 0.95rem; }
+    label { display: block; margin-bottom: 4px; color: #aaa; font-size: 0.82rem; }
+    input, select { width: 100%; background: #111; border: 1px solid #333; color: #fff; padding: 8px; border-radius: 4px; margin-bottom: 12px; font-family: monospace; font-size: 0.9rem; }
+    .btn { background: #00ff88; color: #000; border: none; padding: 8px 18px; border-radius: 4px; cursor: pointer; font-family: monospace; font-weight: bold; }
+    .btn:hover { background: #00cc70; }
+    .btn-sec { background: #222; color: #ccc; border: 1px solid #444; padding: 8px 18px; border-radius: 4px; cursor: pointer; font-family: monospace; font-size: 0.85rem; }
+    .btn-sec:hover { background: #2a2a2a; }
+    .console { background: #0a0a0a; border: 1px solid #222; border-radius: 4px; padding: 14px; font-size: 0.78rem; color: #aaa; white-space: pre-wrap; min-height: 80px; max-height: 300px; overflow-y: auto; margin-top: 12px; }
+    .hint { background: #111; border-left: 3px solid #ffaa00; padding: 10px 14px; margin-bottom: 16px; font-size: 0.82rem; color: #ffaa00; }
+    .flag { background: #001a0d; border: 1px solid #00ff88; border-radius: 4px; padding: 10px; color: #00ff88; font-weight: bold; margin-top: 8px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .wallet-bar { background: #111; border: 1px solid #333; border-radius: 4px; padding: 8px 14px; margin-bottom: 20px; font-size: 0.85rem; color: #aaa; }
+    .wallet-bar span { color: #00ff88; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th { color: #555; text-align: left; padding: 5px 8px; border-bottom: 1px solid #222; }
+    td { padding: 5px 8px; border-bottom: 1px solid #1a1a1a; color: #ccc; }
+    tr:hover td { background: #1f1f1f; }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 0.72rem; }
+    .badge-green { background: #00ff8820; color: #00ff88; border: 1px solid #00ff8840; }
+    .badge-red { background: #ff004420; color: #ff6666; border: 1px solid #ff004440; }
+    .badge-yellow { background: #ffaa0020; color: #ffaa00; border: 1px solid #ffaa0040; }
+    .note { font-size: 0.75rem; color: #555; margin-top: -8px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span style="color:#fff; font-size:0.9rem;">Level 3 &mdash; Gift Card Logic Flaw</span>
+  <a href="/">&larr; Lab Home</a>
+</header>
+
+<div class="container">
+  <h2>Level 3: Gift Card Logic Flaw</h2>
+  <p class="subtitle">Abuse edge cases in gift card redemption and transfer logic.</p>
+
+  <div class="hint">
+    Hint: What happens with negative amounts during redemption or transfer? Can you partially redeem a gift card? Can you redeem more than the card's balance? Try pushing boundary conditions on the amount field.
+  </div>
+
+  <div class="wallet-bar">Wallet Balance: <span id="wallet-display">Loading...</span></div>
+
+  <div class="panel">
+    <h3>Available Gift Cards</h3>
+    <button class="btn-sec" onclick="loadGiftCards()">Fetch Gift Cards</button>
+    <div id="giftcard-table" style="margin-top:12px;"></div>
+    <div class="console" id="giftcards-console">// Click "Fetch Gift Cards" to load...</div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="panel">
+        <h3>Redeem Gift Card</h3>
+        <label for="redeem-code">Gift Card Code</label>
+        <input type="text" id="redeem-code" placeholder="e.g. GC-XXXX-XXXX" />
+
+        <label for="redeem-amount">Amount (optional)</label>
+        <input type="number" id="redeem-amount" step="0.01" placeholder="Leave blank to redeem full balance" />
+        <div class="note">Try negative values, zero, or amounts exceeding card balance.</div>
+
+        <button class="btn" onclick="redeemCard()">Redeem</button>
+        <div class="console" id="redeem-console">// Redeem response will appear here...</div>
+      </div>
+
+      <div class="panel">
+        <h3>Transfer Funds</h3>
+        <label for="transfer-to">Recipient Username</label>
+        <input type="text" id="transfer-to" placeholder="target username" />
+
+        <label for="transfer-amount">Amount</label>
+        <input type="number" id="transfer-amount" step="0.01" placeholder="0.00" />
+        <div class="note">Try transferring a negative amount. What direction does the money go?</div>
+
+        <button class="btn" onclick="transferFunds()">Transfer</button>
+        <div class="console" id="transfer-console">// Transfer response will appear here...</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel" style="height: fit-content;">
+        <h3>Transaction History</h3>
+        <button class="btn-sec" onclick="loadHistory()">Refresh History</button>
+        <div id="history-table" style="margin-top:12px;"></div>
+        <div class="console" id="history-console">// Transaction history will appear here...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const BASE = '';
+
+  function getToken() { return localStorage.getItem('token'); }
+
+  function authHeaders() {
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + (getToken() || '')
+    };
+  }
+
+  function log(consoleId, data) {
+    const el = document.getElementById(consoleId);
+    const ts = new Date().toISOString();
+    el.textContent = '[' + ts + ']\n' + (typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+    el.scrollTop = el.scrollHeight;
+    if (data && data.flag) {
+      const flag = document.createElement('div');
+      flag.className = 'flag';
+      flag.textContent = 'FLAG: ' + data.flag;
+      el.parentNode.appendChild(flag);
+    }
+  }
+
+  async function fetchWallet() {
+    const token = getToken();
+    if (!token) { document.getElementById('wallet-display').textContent = 'Not logged in'; return; }
+    try {
+      const res = await fetch(BASE + '/api/user/wallet', { headers: authHeaders() });
+      const data = await res.json();
+      const balance = data.balance !== undefined ? '$' + parseFloat(data.balance).toFixed(2) : 'N/A';
+      document.getElementById('wallet-display').textContent = balance;
+    } catch (e) {
+      document.getElementById('wallet-display').textContent = 'Error';
+    }
+  }
+
+  async function loadGiftCards() {
+    try {
+      const res = await fetch(BASE + '/api/level3/giftcards', { headers: authHeaders() });
+      const data = await res.json();
+      log('giftcards-console', data);
+
+      const cards = Array.isArray(data) ? data : (data.gift_cards || data.giftcards || []);
+      renderGiftCardTable(cards);
+    } catch (e) {
+      log('giftcards-console', 'Error: ' + e.message);
+    }
+  }
+
+  function renderGiftCardTable(cards) {
+    if (!cards.length) {
+      document.getElementById('giftcard-table').innerHTML = '<div style="color:#555;font-size:0.8rem;">No gift cards found.</div>';
+      return;
+    }
+    let html = '<table><thead><tr><th>Code</th><th>Balance</th><th>Original</th><th>Status</th><th></th></tr></thead><tbody>';
+    cards.forEach(c => {
+      const status = c.status || (parseFloat(c.balance) <= 0 ? 'depleted' : 'active');
+      const badgeClass = status === 'active' ? 'badge-green' : status === 'depleted' ? 'badge-red' : 'badge-yellow';
+      html += `<tr>
+        <td><span style="font-size:0.78rem; color:#aaa;">${c.code}</span></td>
+        <td><strong style="color:#00ff88;">$${parseFloat(c.balance || 0).toFixed(2)}</strong></td>
+        <td style="color:#555;">$${parseFloat(c.original_amount || c.initial_amount || c.balance || 0).toFixed(2)}</td>
+        <td><span class="badge ${badgeClass}">${status}</span></td>
+        <td><button class="btn-sec" style="padding:3px 8px;font-size:0.72rem;" onclick="document.getElementById('redeem-code').value='${c.code}'">Use</button></td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('giftcard-table').innerHTML = html;
+  }
+
+  async function redeemCard() {
+    const code = document.getElementById('redeem-code').value.trim();
+    const amountRaw = document.getElementById('redeem-amount').value.trim();
+
+    if (!code) { log('redeem-console', 'Error: Gift card code is required.'); return; }
+
+    const payload = { code };
+    if (amountRaw !== '') {
+      payload.amount = parseFloat(amountRaw);
+    }
+
+    log('redeem-console', '-> POST /api/level3/redeem\n' + JSON.stringify(payload, null, 2));
+
+    try {
+      const res = await fetch(BASE + '/api/level3/redeem', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      log('redeem-console', data);
+      fetchWallet();
+      loadGiftCards();
+      loadHistory();
+    } catch (e) {
+      log('redeem-console', 'Error: ' + e.message);
+    }
+  }
+
+  async function transferFunds() {
+    const to_username = document.getElementById('transfer-to').value.trim();
+    const amount = parseFloat(document.getElementById('transfer-amount').value);
+
+    if (!to_username) { log('transfer-console', 'Error: Recipient username is required.'); return; }
+    if (isNaN(amount)) { log('transfer-console', 'Error: Enter a valid amount.'); return; }
+
+    const payload = { to_username, amount };
+    log('transfer-console', '-> POST /api/level3/transfer\n' + JSON.stringify(payload, null, 2));
+
+    try {
+      const res = await fetch(BASE + '/api/level3/transfer', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      log('transfer-console', data);
+      fetchWallet();
+      loadHistory();
+    } catch (e) {
+      log('transfer-console', 'Error: ' + e.message);
+    }
+  }
+
+  async function loadHistory() {
+    try {
+      const res = await fetch(BASE + '/api/level3/transactions', { headers: authHeaders() });
+      const data = await res.json();
+      log('history-console', data);
+
+      const txns = Array.isArray(data) ? data : (data.transactions || []);
+      renderHistoryTable(txns);
+    } catch (e) {
+      log('history-console', 'Error: ' + e.message);
+    }
+  }
+
+  function renderHistoryTable(txns) {
+    if (!txns.length) {
+      document.getElementById('history-table').innerHTML = '<div style="color:#555;font-size:0.8rem;">No transactions yet.</div>';
+      return;
+    }
+    let html = '<table><thead><tr><th>Type</th><th>Amount</th><th>Detail</th><th>Time</th></tr></thead><tbody>';
+    txns.slice().reverse().forEach(t => {
+      const amount = parseFloat(t.amount || 0);
+      const amtColor = amount < 0 ? '#ff6666' : '#00ff88';
+      const type = t.type || t.transaction_type || 'unknown';
+      const typeBadge = type === 'redeem' ? 'badge-green' : type === 'transfer' ? 'badge-yellow' : 'badge-red';
+      html += `<tr>
+        <td><span class="badge ${typeBadge}">${type}</span></td>
+        <td style="color:${amtColor}; font-weight:bold;">${amount >= 0 ? '+' : ''}$${amount.toFixed(2)}</td>
+        <td style="color:#666; font-size:0.75rem;">${t.detail || t.description || t.code || '—'}</td>
+        <td style="color:#444; font-size:0.72rem;">${t.created_at ? new Date(t.created_at).toLocaleString() : '—'}</td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('history-table').innerHTML = html;
+  }
+
+  fetchWallet();
+  loadGiftCards();
+  loadHistory();
+</script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Level 4 - Workflow Bypass</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: monospace; background: #0d0d0d; color: #e0e0e0; }
+    header { background: #111; border-bottom: 1px solid #333; padding: 12px 24px; display: flex; justify-content: space-between; }
+    header a { color: #00ff88; text-decoration: none; font-size: 0.85rem; }
+    .container { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+    h2 { color: #00ff88; margin-bottom: 8px; }
+    .subtitle { color: #666; margin-bottom: 24px; font-size: 0.85rem; }
+    .panel { background: #1a1a1a; border: 1px solid #333; border-radius: 6px; padding: 20px; margin-bottom: 16px; }
+    .panel h3 { color: #fff; margin-bottom: 12px; font-size: 0.95rem; }
+    label { display: block; margin-bottom: 4px; color: #aaa; font-size: 0.82rem; }
+    input, select { width: 100%; background: #111; border: 1px solid #333; color: #fff; padding: 8px; border-radius: 4px; margin-bottom: 12px; font-family: monospace; font-size: 0.9rem; }
+    .btn { background: #00ff88; color: #000; border: none; padding: 8px 18px; border-radius: 4px; cursor: pointer; font-family: monospace; font-weight: bold; }
+    .btn:hover { background: #00cc70; }
+    .btn-sec { background: #222; color: #ccc; border: 1px solid #444; padding: 8px 18px; border-radius: 4px; cursor: pointer; font-family: monospace; font-size: 0.85rem; }
+    .btn-sec:hover { background: #2a2a2a; }
+    .btn-warn { background: #1a0d00; color: #ffaa00; border: 1px solid #ffaa0050; padding: 8px 18px; border-radius: 4px; cursor: pointer; font-family: monospace; font-weight: bold; }
+    .btn-warn:hover { background: #261500; }
+    .console { background: #0a0a0a; border: 1px solid #222; border-radius: 4px; padding: 14px; font-size: 0.78rem; color: #aaa; white-space: pre-wrap; min-height: 80px; max-height: 300px; overflow-y: auto; margin-top: 12px; }
+    .hint { background: #111; border-left: 3px solid #ffaa00; padding: 10px 14px; margin-bottom: 16px; font-size: 0.82rem; color: #ffaa00; }
+    .flag { background: #001a0d; border: 1px solid #00ff88; border-radius: 4px; padding: 10px; color: #00ff88; font-weight: bold; margin-top: 8px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .wallet-bar { background: #111; border: 1px solid #333; border-radius: 4px; padding: 8px 14px; margin-bottom: 20px; font-size: 0.85rem; color: #aaa; }
+    .wallet-bar span { color: #00ff88; font-weight: bold; }
+    .workflow { display: flex; gap: 0; margin-bottom: 20px; }
+    .wf-step { flex: 1; position: relative; }
+    .wf-step-inner { background: #111; border: 1px solid #333; padding: 16px 12px; text-align: center; margin-right: -1px; }
+    .wf-step.active .wf-step-inner { border-color: #00ff88; background: #00ff8808; }
+    .wf-step.done .wf-step-inner { border-color: #336644; background: #00220d; }
+    .wf-step.bypassed .wf-step-inner { border-color: #ff6600; background: #1a0a00; }
+    .wf-num { font-size: 1.4rem; font-weight: bold; color: #333; margin-bottom: 4px; }
+    .wf-step.active .wf-num { color: #00ff88; }
+    .wf-step.done .wf-num { color: #336644; }
+    .wf-step.bypassed .wf-num { color: #ff6600; }
+    .wf-label { font-size: 0.8rem; color: #555; }
+    .wf-step.active .wf-label { color: #aaa; }
+    .wf-step.done .wf-label { color: #336644; }
+    .wf-step.bypassed .wf-label { color: #ff6600; }
+    .wf-status { font-size: 0.7rem; margin-top: 4px; color: #333; }
+    .session-state { background: #0d1a0d; border: 1px solid #00ff8830; border-radius: 4px; padding: 12px; font-size: 0.78rem; color: #00ff88; }
+    .session-state .key { color: #555; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th { color: #555; text-align: left; padding: 5px 8px; border-bottom: 1px solid #222; }
+    td { padding: 5px 8px; border-bottom: 1px solid #1a1a1a; color: #ccc; }
+    tr:hover td { background: #1f1f1f; }
+    .badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 0.72rem; }
+    .badge-green { background: #00ff8820; color: #00ff88; border: 1px solid #00ff8840; }
+    .badge-blue { background: #0066ff20; color: #66aaff; border: 1px solid #0066ff40; }
+    .badge-yellow { background: #ffaa0020; color: #ffaa00; border: 1px solid #ffaa0040; }
+    .sid-display { font-size: 0.75rem; color: #555; margin-top: -4px; margin-bottom: 12px; word-break: break-all; }
+    .sid-display span { color: #00ff88; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span style="color:#fff; font-size:0.9rem;">Level 4 &mdash; Workflow Bypass</span>
+  <a href="/">&larr; Lab Home</a>
+</header>
+
+<div class="container">
+  <h2>Level 4: Workflow Bypass</h2>
+  <p class="subtitle">Skip mandatory workflow steps by calling later endpoints directly.</p>
+
+  <div class="hint">
+    Hint: Do you really need to complete Step 2 (payment) before Step 3 (confirm)? The server might only check that a session exists, not that every step was completed in order. Try going straight from Step 1 to Step 3.
+  </div>
+
+  <div class="wallet-bar">Wallet Balance: <span id="wallet-display">Loading...</span></div>
+
+  <div class="workflow">
+    <div class="wf-step active" id="wf1">
+      <div class="wf-step-inner">
+        <div class="wf-num">1</div>
+        <div class="wf-label">Start / Select Plan</div>
+        <div class="wf-status" id="wf1-status">pending</div>
+      </div>
+    </div>
+    <div class="wf-step" id="wf2">
+      <div class="wf-step-inner">
+        <div class="wf-num">2</div>
+        <div class="wf-label">Payment</div>
+        <div class="wf-status" id="wf2-status">waiting</div>
+      </div>
+    </div>
+    <div class="wf-step" id="wf3">
+      <div class="wf-step-inner">
+        <div class="wf-num">3</div>
+        <div class="wf-label">Confirm</div>
+        <div class="wf-status" id="wf3-status">waiting</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="panel">
+        <h3>Available Plans</h3>
+        <button class="btn-sec" onclick="loadPlans()">Fetch Plans</button>
+        <div id="plans-table" style="margin-top:12px;"></div>
+        <div class="console" id="plans-console">// Click "Fetch Plans" to load...</div>
+      </div>
+
+      <div class="panel">
+        <h3>Step 1: Start Session</h3>
+        <label for="plan-select">Select Plan</label>
+        <select id="plan-select">
+          <option value="">-- select a plan --</option>
+        </select>
+        <button class="btn" onclick="startSession()">Step 1: Start</button>
+        <div class="sid-display" id="sid-display">Session ID: <span>none</span></div>
+        <div class="console" id="step1-console">// Step 1 response will appear here...</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="panel">
+        <h3>Step 2: Payment</h3>
+        <label for="sess-id-pay">Session ID</label>
+        <input type="text" id="sess-id-pay" placeholder="From Step 1..." />
+
+        <label for="pay-method">Payment Method</label>
+        <select id="pay-method">
+          <option value="card">Credit Card</option>
+          <option value="wallet">Wallet</option>
+          <option value="crypto">Crypto</option>
+        </select>
+
+        <button class="btn" onclick="doPayment()">Step 2: Payment</button>
+        <div style="margin-top:8px;">
+          <button class="btn-warn" onclick="skipPayment()">Skip Step 2 (jump to confirm)</button>
+        </div>
+        <div class="console" id="step2-console">// Step 2 response will appear here...</div>
+      </div>
+
+      <div class="panel">
+        <h3>Step 3: Confirm</h3>
+        <label for="sess-id-confirm">Session ID</label>
+        <input type="text" id="sess-id-confirm" placeholder="From Step 1..." />
+
+        <button class="btn" onclick="confirmOrder()">Step 3: Confirm</button>
+        <div class="console" id="step3-console">// Step 3 response will appear here...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>Session State Inspector</h3>
+    <div style="display:flex; gap:8px; align-items: flex-end;">
+      <div style="flex:1;">
+        <label for="inspect-sid">Session ID</label>
+        <input type="text" id="inspect-sid" placeholder="Session ID to inspect" style="margin-bottom:0;" />
+      </div>
+      <button class="btn-sec" style="margin-bottom:0; white-space:nowrap;" onclick="inspectSession()">Inspect</button>
+    </div>
+    <div id="session-state-display" style="margin-top:12px;"></div>
+    <div class="console" id="session-console">// Session state will appear here...</div>
+  </div>
+</div>
+
+<script>
+  const BASE = '';
+  let currentSessionId = null;
+  let plans = [];
+
+  function getToken() { return localStorage.getItem('token'); }
+
+  function authHeaders() {
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + (getToken() || '')
+    };
+  }
+
+  function log(consoleId, data) {
+    const el = document.getElementById(consoleId);
+    const ts = new Date().toISOString();
+    el.textContent = '[' + ts + ']\n' + (typeof data === 'string' ? data : JSON.stringify(data, null, 2));
+    el.scrollTop = el.scrollHeight;
+    if (data && data.flag) {
+      const flag = document.createElement('div');
+      flag.className = 'flag';
+      flag.textContent = 'FLAG: ' + data.flag;
+      el.parentNode.appendChild(flag);
+    }
+  }
+
+  async function fetchWallet() {
+    const token = getToken();
+    if (!token) { document.getElementById('wallet-display').textContent = 'Not logged in'; return; }
+    try {
+      const res = await fetch(BASE + '/api/user/wallet', { headers: authHeaders() });
+      const data = await res.json();
+      const balance = data.balance !== undefined ? '$' + parseFloat(data.balance).toFixed(2) : 'N/A';
+      document.getElementById('wallet-display').textContent = balance;
+    } catch (e) {
+      document.getElementById('wallet-display').textContent = 'Error';
+    }
+  }
+
+  function setWorkflowStep(step, state) {
+    const el = document.getElementById('wf' + step);
+    const status = document.getElementById('wf' + step + '-status');
+    el.className = 'wf-step ' + state;
+    status.textContent = state;
+  }
+
+  function setSessionId(sid) {
+    currentSessionId = sid;
+    const display = document.getElementById('sid-display');
+    display.innerHTML = 'Session ID: <span>' + sid + '</span>';
+    document.getElementById('sess-id-pay').value = sid;
+    document.getElementById('sess-id-confirm').value = sid;
+    document.getElementById('inspect-sid').value = sid;
+  }
+
+  async function loadPlans() {
+    try {
+      const res = await fetch(BASE + '/api/level4/plans', { headers: authHeaders() });
+      const data = await res.json();
+      log('plans-console', data);
+
+      plans = Array.isArray(data) ? data : (data.plans || []);
+      renderPlansTable(plans);
+      populatePlanSelect(plans);
+    } catch (e) {
+      log('plans-console', 'Error: ' + e.message);
+    }
+  }
+
+  function renderPlansTable(items) {
+    if (!items.length) {
+      document.getElementById('plans-table').innerHTML = '<div style="color:#555;font-size:0.8rem;">No plans found.</div>';
+      return;
+    }
+    let html = '<table><thead><tr><th>ID</th><th>Name</th><th>Price</th><th>Features</th></tr></thead><tbody>';
+    items.forEach(p => {
+      html += `<tr>
+        <td style="color:#666;">${p.id || p.plan_id}</td>
+        <td><strong>${p.name}</strong></td>
+        <td><span style="color:#00ff88;">$${parseFloat(p.price || 0).toFixed(2)}</span></td>
+        <td style="color:#555; font-size:0.75rem;">${Array.isArray(p.features) ? p.features.join(', ') : (p.features || p.description || '—')}</td>
+      </tr>`;
+    });
+    html += '</tbody></table>';
+    document.getElementById('plans-table').innerHTML = html;
+  }
+
+  function populatePlanSelect(items) {
+    const sel = document.getElementById('plan-select');
+    sel.innerHTML = '<option value="">-- select a plan --</option>';
+    items.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id || p.plan_id;
+      opt.textContent = (p.name || p.id) + ' — $' + parseFloat(p.price || 0).toFixed(2);
+      sel.appendChild(opt);
+    });
+  }
+
+  async function startSession() {
+    const plan_id = document.getElementById('plan-select').value;
+    if (!plan_id) { log('step1-console', 'Error: Select a plan first.'); return; }
+
+    const payload = { plan_id };
+    log('step1-console', '-> POST /api/level4/start\n' + JSON.stringify(payload, null, 2));
+
+    try {
+      const res = await fetch(BASE + '/api/level4/start', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      log('step1-console', data);
+
+      const sid = data.session_id || data.id || '';
+      if (sid) {
+        setSessionId(sid);
+        setWorkflowStep(1, 'done');
+        setWorkflowStep(2, 'active');
+      }
+    } catch (e) {
+      log('step1-console', 'Error: ' + e.message);
+    }
+  }
+
+  async function doPayment() {
+    const session_id = document.getElementById('sess-id-pay').value.trim();
+    const payment_method = document.getElementById('pay-method').value;
+
+    if (!session_id) { log('step2-console', 'Error: Session ID required.'); return; }
+
+    const payload = { session_id, payment_method };
+    log('step2-console', '-> POST /api/level4/payment\n' + JSON.stringify(payload, null, 2));
+
+    try {
+      const res = await fetch(BASE + '/api/level4/payment', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      log('step2-console', data);
+
+      if (res.ok) {
+        setWorkflowStep(2, 'done');
+        setWorkflowStep(3, 'active');
+      }
+      fetchWallet();
+    } catch (e) {
+      log('step2-console', 'Error: ' + e.message);
+    }
+  }
+
+  function skipPayment() {
+    const sid = document.getElementById('sess-id-pay').value.trim() || currentSessionId;
+    if (sid) {
+      document.getElementById('sess-id-confirm').value = sid;
+    }
+    setWorkflowStep(2, 'bypassed');
+    setWorkflowStep(3, 'active');
+    log('step2-console', '// Step 2 SKIPPED. Jumping directly to Step 3 confirm.\n// session_id: ' + (sid || 'not set'));
+  }
+
+  async function confirmOrder() {
+    const session_id = document.getElementById('sess-id-confirm').value.trim();
+    if (!session_id) { log('step3-console', 'Error: Session ID required.'); return; }
+
+    const payload = { session_id };
+    log('step3-console', '-> POST /api/level4/confirm\n' + JSON.stringify(payload, null, 2));
+
+    try {
+      const res = await fetch(BASE + '/api/level4/confirm', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      log('step3-console', data);
+
+      if (res.ok) {
+        setWorkflowStep(3, 'done');
+      }
+      fetchWallet();
+    } catch (e) {
+      log('step3-console', 'Error: ' + e.message);
+    }
+  }
+
+  async function inspectSession() {
+    const sid = document.getElementById('inspect-sid').value.trim();
+    if (!sid) { log('session-console', 'Error: Enter a session ID.'); return; }
+
+    try {
+      const res = await fetch(BASE + '/api/level4/session/' + encodeURIComponent(sid), { headers: authHeaders() });
+      const data = await res.json();
+      log('session-console', data);
+      renderSessionState(data);
+    } catch (e) {
+      log('session-console', 'Error: ' + e.message);
+    }
+  }
+
+  function renderSessionState(state) {
+    if (!state || typeof state !== 'object') {
+      document.getElementById('session-state-display').innerHTML = '';
+      return;
+    }
+    let html = '<div class="session-state">';
+    Object.entries(state).forEach(([k, v]) => {
+      html += `<div><span class="key">${k}:</span> ${JSON.stringify(v)}</div>`;
+    });
+    html += '</div>';
+    document.getElementById('session-state-display').innerHTML = html;
+  }
+
+  fetchWallet();
+  loadPlans();
+</script>
+</body>
+</html>

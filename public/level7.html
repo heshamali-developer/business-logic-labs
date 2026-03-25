@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Level 7 - Admin Panel / Privilege Escalation</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: monospace; background: #0d0d0d; color: #e0e0e0; }
+    header { background: #111; border-bottom: 1px solid #333; padding: 12px 24px; display: flex; justify-content: space-between; }
+    header a { color: #00ff88; text-decoration: none; font-size: 0.85rem; }
+    .container { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+    h2 { color: #00ff88; margin-bottom: 8px; }
+    .subtitle { color: #666; margin-bottom: 24px; font-size: 0.85rem; }
+    .panel { background: #1a1a1a; border: 1px solid #333; border-radius: 6px; padding: 20px; margin-bottom: 16px; }
+    .panel h3 { color: #fff; margin-bottom: 12px; font-size: 0.95rem; }
+    label { display: block; margin-bottom: 4px; color: #aaa; font-size: 0.82rem; }
+    input, select, textarea { width: 100%; background: #111; border: 1px solid #333; color: #fff; padding: 8px; border-radius: 4px; margin-bottom: 12px; font-family: monospace; font-size: 0.9rem; }
+    .btn { background: #00ff88; color: #000; border: none; padding: 8px 18px; border-radius: 4px; cursor: pointer; font-family: monospace; font-weight: bold; }
+    .btn:hover { background: #00cc70; }
+    .btn-red { background: #ff4444; color: #fff; }
+    .btn-purple { background: #cc44ff; color: #fff; }
+    .console { background: #0a0a0a; border: 1px solid #222; border-radius: 4px; padding: 14px; font-size: 0.78rem; color: #aaa; white-space: pre-wrap; min-height: 80px; max-height: 300px; overflow-y: auto; margin-top: 12px; }
+    .hint { background: #111; border-left: 3px solid #ffaa00; padding: 10px 14px; margin-bottom: 16px; font-size: 0.82rem; color: #ffaa00; }
+    .flag { background: #001a0d; border: 1px solid #00ff88; border-radius: 4px; padding: 10px; color: #00ff88; font-weight: bold; margin-top: 8px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .note { background: #111; border-left: 3px solid #cc44ff; padding: 10px 14px; margin-bottom: 16px; font-size: 0.82rem; color: #cc44ff; }
+    .jwt-override { background: #1a1a2e; border: 1px solid #cc44ff; border-radius: 6px; padding: 16px; margin-bottom: 20px; }
+    .jwt-override label { color: #cc44ff; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span style="color:#00ff88; font-weight:bold;">Level 7 — Admin Panel / Privilege Escalation</span>
+  <a href="index.html">← Lab Home</a>
+</header>
+
+<div class="container">
+  <h2>Level 7 — Admin Panel / Privilege Escalation</h2>
+  <p class="subtitle">Exploit IDOR vulnerabilities and escalate privileges to admin. Use a forged JWT from Level 6 for admin endpoints.</p>
+
+  <div class="note">
+    Admin endpoints require admin role in JWT. Use a forged token from Level 6 in the override field below.
+  </div>
+
+  <!-- Custom JWT Override -->
+  <div class="jwt-override">
+    <label>Custom JWT Override (overrides localStorage for all requests on this level):</label>
+    <input type="text" id="jwt-override" placeholder="Paste forged admin JWT here (from Level 6)..." />
+    <button class="btn btn-purple" onclick="loadCurrentToken()">Load Current Token</button>
+    <span style="color:#666; font-size:0.8rem; margin-left:10px;">Leave empty to use localStorage token</span>
+  </div>
+
+  <div class="hint">
+    IDOR: Are endpoints checking that you can only access YOUR own data? Try incrementing user IDs.
+  </div>
+
+  <!-- IDOR - User Profile -->
+  <div class="panel">
+    <h3>IDOR — User Profile</h3>
+    <div class="hint" style="margin-bottom:12px;">Try other user IDs — are you restricted to your own?</div>
+    <label>User ID:</label>
+    <input type="text" id="idor-user-id" placeholder="e.g. user-001, user-002, user-003" value="user-001" />
+    <button class="btn" onclick="getUser()">GET /api/level7/user/{id}</button>
+    <div class="console" id="console-user">// Response will appear here</div>
+  </div>
+
+  <!-- IDOR - View Orders -->
+  <div class="panel">
+    <h3>IDOR — View Orders</h3>
+    <label>User ID:</label>
+    <input type="text" id="idor-orders-id" placeholder="e.g. user-001, user-002, user-003" value="user-001" />
+    <button class="btn" onclick="getUserOrders()">GET /api/level7/user/{id}/orders</button>
+    <div class="console" id="console-orders">// Response will appear here</div>
+  </div>
+
+  <!-- Password Reset -->
+  <div class="panel">
+    <h3>Password Reset (No Email Verification)</h3>
+    <div class="hint" style="margin-bottom:12px;">Can you reset another user's password without any verification?</div>
+    <div class="grid2">
+      <div>
+        <label>User ID:</label>
+        <input type="text" id="reset-user-id" placeholder="e.g. user-002 (another user)" value="user-002" />
+      </div>
+      <div>
+        <label>New Password:</label>
+        <input type="text" id="reset-password" placeholder="new password" value="hacked123" />
+      </div>
+    </div>
+    <button class="btn btn-red" onclick="resetPassword()">POST /api/level7/user/{id}/reset-password</button>
+    <div class="console" id="console-reset">// Response will appear here</div>
+  </div>
+
+  <!-- Admin: List All Users -->
+  <div class="panel">
+    <h3>Admin: List All Users</h3>
+    <p style="color:#aaa; font-size:0.82rem; margin-bottom:12px;">Requires admin role in JWT. Uses the Custom JWT Override above.</p>
+    <button class="btn btn-purple" onclick="adminListUsers()">GET /api/level7/admin/users</button>
+    <div class="console" id="console-admin-users">// Response will appear here</div>
+  </div>
+
+  <!-- Admin: Generate Coupon -->
+  <div class="panel">
+    <h3>Admin: Generate Coupon</h3>
+    <p style="color:#aaa; font-size:0.82rem; margin-bottom:12px;">Requires admin role in JWT.</p>
+    <div class="grid2">
+      <div>
+        <label>Coupon Code:</label>
+        <input type="text" id="coupon-code" placeholder="e.g. HACK50" value="HACK50" />
+      </div>
+      <div>
+        <label>Discount:</label>
+        <input type="number" id="coupon-discount" placeholder="e.g. 50" value="50" />
+      </div>
+    </div>
+    <label>Type:</label>
+    <select id="coupon-type">
+      <option value="percent">percent</option>
+      <option value="flat">flat</option>
+    </select>
+    <button class="btn btn-purple" onclick="generateCoupon()">POST /api/level7/admin/generate-coupon</button>
+    <div class="console" id="console-coupon">// Response will appear here</div>
+  </div>
+
+  <!-- Admin: Adjust Balance -->
+  <div class="panel">
+    <h3>Admin: Adjust Balance</h3>
+    <p style="color:#aaa; font-size:0.82rem; margin-bottom:12px;">Requires admin role in JWT. Adjust any user's wallet balance.</p>
+    <div class="grid2">
+      <div>
+        <label>User ID:</label>
+        <input type="text" id="balance-user-id" placeholder="e.g. user-001" value="user-001" />
+      </div>
+      <div>
+        <label>Amount (can be negative):</label>
+        <input type="number" id="balance-amount" placeholder="e.g. 1000" value="1000" />
+      </div>
+    </div>
+    <button class="btn btn-purple" onclick="adjustBalance()">POST /api/level7/admin/adjust-balance</button>
+    <div class="console" id="console-balance">// Response will appear here</div>
+  </div>
+
+</div>
+
+<script>
+  // -------------------------------------------------------
+  // Helpers
+  // -------------------------------------------------------
+  function getToken() {
+    const override = document.getElementById('jwt-override').value.trim();
+    return override || localStorage.getItem('token') || '';
+  }
+
+  function loadCurrentToken() {
+    const t = localStorage.getItem('token') || '';
+    document.getElementById('jwt-override').value = t;
+  }
+
+  function safeJSON(text) {
+    try { return JSON.parse(text); } catch { return text; }
+  }
+
+  function log(consoleId, data, isError) {
+    const el = document.getElementById(consoleId);
+    const prefix = isError ? '[ERROR] ' : '[OK] ';
+    const text = typeof data === 'object' ? JSON.stringify(data, null, 2) : String(data);
+    el.textContent = prefix + text;
+  }
+
+  async function apiFetch(url, options, consoleId) {
+    const el = document.getElementById(consoleId);
+    el.textContent = `[...] Requesting ${url}`;
+    try {
+      const res = await fetch(url, options);
+      const data = safeJSON(await res.text());
+      if (res.status === 401 || res.status === 403) {
+        el.textContent = `[${res.status}] Access Denied.\n\nThis endpoint requires admin privileges.\nSteps to fix:\n  1. Go to Level 6\n  2. Click "Build alg:none Token"\n  3. Copy the forged token\n  4. Paste it in the "Custom JWT Override" field above\n\nServer response:\n` + JSON.stringify(data, null, 2);
+        return;
+      }
+      log(consoleId, data, !res.ok);
+    } catch (e) {
+      log(consoleId, 'Network error: ' + e.message, true);
+    }
+  }
+
+  // -------------------------------------------------------
+  // IDOR - User Profile
+  // -------------------------------------------------------
+  async function getUser() {
+    const id = document.getElementById('idor-user-id').value.trim();
+    if (!id) { log('console-user', 'User ID is required.', true); return; }
+    await apiFetch(`/api/level7/user/${encodeURIComponent(id)}`, {
+      headers: { 'Authorization': `Bearer ${getToken()}` }
+    }, 'console-user');
+  }
+
+  // -------------------------------------------------------
+  // IDOR - Orders
+  // -------------------------------------------------------
+  async function getUserOrders() {
+    const id = document.getElementById('idor-orders-id').value.trim();
+    if (!id) { log('console-orders', 'User ID is required.', true); return; }
+    await apiFetch(`/api/level7/user/${encodeURIComponent(id)}/orders`, {
+      headers: { 'Authorization': `Bearer ${getToken()}` }
+    }, 'console-orders');
+  }
+
+  // -------------------------------------------------------
+  // Password Reset
+  // -------------------------------------------------------
+  async function resetPassword() {
+    const id = document.getElementById('reset-user-id').value.trim();
+    const password = document.getElementById('reset-password').value.trim();
+    if (!id || !password) { log('console-reset', 'User ID and new password are required.', true); return; }
+    await apiFetch(`/api/level7/user/${encodeURIComponent(id)}/reset-password`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getToken()}`
+      },
+      body: JSON.stringify({ new_password: password })
+    }, 'console-reset');
+  }
+
+  // -------------------------------------------------------
+  // Admin: List Users
+  // -------------------------------------------------------
+  async function adminListUsers() {
+    await apiFetch('/api/level7/admin/users', {
+      headers: { 'Authorization': `Bearer ${getToken()}` }
+    }, 'console-admin-users');
+  }
+
+  // -------------------------------------------------------
+  // Admin: Generate Coupon
+  // -------------------------------------------------------
+  async function generateCoupon() {
+    const code     = document.getElementById('coupon-code').value.trim();
+    const discount = parseFloat(document.getElementById('coupon-discount').value);
+    const type     = document.getElementById('coupon-type').value;
+    if (!code) { log('console-coupon', 'Coupon code is required.', true); return; }
+    await apiFetch('/api/level7/admin/generate-coupon', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getToken()}`
+      },
+      body: JSON.stringify({ code, discount, type })
+    }, 'console-coupon');
+  }
+
+  // -------------------------------------------------------
+  // Admin: Adjust Balance
+  // -------------------------------------------------------
+  async function adjustBalance() {
+    const user_id = document.getElementById('balance-user-id').value.trim();
+    const amount  = parseFloat(document.getElementById('balance-amount').value);
+    if (!user_id) { log('console-balance', 'User ID is required.', true); return; }
+    await apiFetch('/api/level7/admin/adjust-balance', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${getToken()}`
+      },
+      body: JSON.stringify({ user_id, amount })
+    }, 'console-balance');
+  }
+</script>
+
+</body>
+</html>

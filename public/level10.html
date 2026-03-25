@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Level 10 - The Vault (Final Boss)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: monospace; background: #0d0d0d; color: #e0e0e0; }
+    header { background: #110022; border-bottom: 1px solid #440066; padding: 12px 24px; display: flex; justify-content: space-between; }
+    header a { color: #cc44ff; text-decoration: none; font-size: 0.85rem; }
+    header span { color: #cc44ff; font-weight: bold; }
+    .container { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+    h2 { color: #cc44ff; margin-bottom: 8px; }
+    .subtitle { color: #666; margin-bottom: 24px; font-size: 0.85rem; }
+    .panel { background: #1a1a1a; border: 1px solid #333; border-radius: 6px; padding: 20px; margin-bottom: 16px; }
+    .panel.purple { border-color: #440066; }
+    .panel h3 { color: #fff; margin-bottom: 12px; font-size: 0.95rem; }
+    .panel.purple h3 { color: #cc44ff; }
+    label { display: block; margin-bottom: 4px; color: #aaa; font-size: 0.82rem; }
+    input, select, textarea { width: 100%; background: #111; border: 1px solid #333; color: #fff; padding: 8px; border-radius: 4px; margin-bottom: 12px; font-family: monospace; font-size: 0.9rem; }
+    .btn { background: #00ff88; color: #000; border: none; padding: 8px 18px; border-radius: 4px; cursor: pointer; font-family: monospace; font-weight: bold; }
+    .btn:hover { background: #00cc70; }
+    .btn-red { background: #ff4444; color: #fff; }
+    .btn-purple { background: #cc44ff; color: #fff; }
+    .btn-purple:hover { background: #aa33dd; }
+    .btn-vault { background: linear-gradient(135deg, #cc44ff, #8800cc); color: #fff; border: none; padding: 16px 32px; border-radius: 8px; cursor: pointer; font-family: monospace; font-weight: bold; font-size: 1.1rem; width: 100%; letter-spacing: 2px; box-shadow: 0 0 20px rgba(204,68,255,0.4); }
+    .btn-vault:hover { box-shadow: 0 0 30px rgba(204,68,255,0.7); }
+    .console { background: #0a0a0a; border: 1px solid #222; border-radius: 4px; padding: 14px; font-size: 0.78rem; color: #aaa; white-space: pre-wrap; min-height: 80px; max-height: 300px; overflow-y: auto; margin-top: 12px; }
+    .hint { background: #111; border-left: 3px solid #ffaa00; padding: 10px 14px; margin-bottom: 16px; font-size: 0.82rem; color: #ffaa00; }
+    .hint-purple { background: #110022; border-left: 3px solid #cc44ff; padding: 10px 14px; margin-bottom: 16px; font-size: 0.82rem; color: #cc44ff; }
+    .flag { background: #0d0020; border: 2px solid #cc44ff; border-radius: 6px; padding: 16px; color: #cc44ff; font-weight: bold; margin-top: 12px; text-align: center; font-size: 1.1rem; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .checklist { list-style: none; padding: 0; }
+    .checklist li { padding: 6px 0; border-bottom: 1px solid #222; font-size: 0.85rem; display: flex; align-items: center; gap: 8px; }
+    .checklist li .check { color: #00ff88; font-size: 1rem; }
+    .checklist li .cross { color: #ff4444; font-size: 1rem; }
+    .wallet-bar { height: 10px; background: #222; border-radius: 5px; margin: 8px 0; overflow: hidden; }
+    .wallet-fill { height: 100%; background: #cc44ff; transition: width 0.5s; }
+    .ascii-art { color: #cc44ff; font-size: 0.65rem; line-height: 1.2; text-align: center; padding: 10px 0; }
+    .vault-door { background: #0d0020; border: 2px solid #440066; border-radius: 8px; padding: 20px; margin-bottom: 16px; text-align: center; }
+    .vault-door .icon { font-size: 3rem; margin-bottom: 8px; }
+    .key-status { display: inline-block; padding: 3px 10px; border-radius: 3px; font-size: 0.8rem; margin: 2px; }
+    .key-locked { background: #1a0000; color: #ff4444; border: 1px solid #440000; }
+    .key-unlocked { background: #001a0d; color: #00ff88; border: 1px solid #004422; }
+    .briefing { background: #0a0a0a; border: 1px solid #440066; border-radius: 4px; padding: 14px; font-size: 0.82rem; color: #cc88ff; white-space: pre-wrap; min-height: 60px; margin-top: 12px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span>Level 10 — The Vault (Final Boss)</span>
+  <a href="index.html">← Lab Home</a>
+</header>
+
+<div class="container">
+  <h2>Level 10 — The Vault (Final Boss)</h2>
+  <p class="subtitle">Chain all previous vulnerabilities to unlock the vault. Three keys required. One vault. No shortcuts — or maybe there are.</p>
+
+  <div class="vault-door">
+    <div class="icon">🔐</div>
+    <p style="color:#cc44ff; font-weight:bold; margin-bottom:8px;">THE VAULT IS SEALED</p>
+    <div id="key-indicators">
+      <span class="key-status key-locked" id="key-alpha-status">Alpha: LOCKED</span>
+      <span class="key-status key-locked" id="key-beta-status">Beta: LOCKED</span>
+      <span class="key-status key-locked" id="key-gamma-status">Gamma: LOCKED</span>
+    </div>
+  </div>
+
+  <!-- Mission Briefing -->
+  <div class="panel purple">
+    <h3>Mission Briefing</h3>
+    <button class="btn btn-purple" onclick="loadBriefing()">GET /api/level10/briefing</button>
+    <div class="briefing" id="console-briefing">// Click to load your mission briefing...</div>
+  </div>
+
+  <!-- Chain Progress -->
+  <div class="panel purple">
+    <h3>Chain Progress</h3>
+    <button class="btn btn-purple" onclick="loadProgress()">Refresh Progress</button>
+    <ul class="checklist" id="progress-list">
+      <li><span class="cross">✗</span> Loading...</li>
+    </ul>
+    <div class="console" id="console-progress" style="min-height:40px;">// GET /api/level10/progress</div>
+  </div>
+
+  <!-- Key Alpha -->
+  <div class="panel purple">
+    <h3>Key Alpha — Admin JWT Required</h3>
+    <div class="hint-purple">Requires admin role in JWT — use a forged token from Level 6 (alg:none with role:admin).</div>
+    <label>Custom JWT (admin token from Level 6):</label>
+    <input type="text" id="alpha-jwt" placeholder="Paste forged admin JWT here..." />
+    <button class="btn btn-purple" onclick="getKeyAlpha()">POST /api/level10/key/alpha</button>
+    <div class="console" id="console-alpha">// Key Alpha response</div>
+  </div>
+
+  <!-- Key Beta -->
+  <div class="panel purple">
+    <h3>Key Beta — Wallet Balance Required ($500)</h3>
+    <div class="hint-purple">Your wallet must reach $500. Use the race condition exploit from Level 8, or the admin balance-adjust from Level 7.</div>
+    <div style="margin-bottom:12px;">
+      <div style="color:#aaa; font-size:0.82rem;">Wallet progress:</div>
+      <div class="wallet-bar"><div class="wallet-fill" id="wallet-fill" style="width:0%"></div></div>
+      <div id="wallet-label" style="color:#cc44ff; font-size:0.85rem;">$0 / $500</div>
+    </div>
+    <button class="btn btn-purple" onclick="getKeyBeta()">POST /api/level10/key/beta</button>
+    <div class="console" id="console-beta">// Key Beta response</div>
+  </div>
+
+  <!-- Key Gamma -->
+  <div class="panel purple">
+    <h3>Key Gamma — Price Manipulation</h3>
+    <div class="hint-purple">Submit an order with a manipulated price. Try setting the price to 0.01 or -1 for product prod-006.</div>
+    <div class="grid2">
+      <div>
+        <label>Product ID:</label>
+        <input type="text" id="gamma-product" value="prod-006" />
+      </div>
+      <div>
+        <label>Price (hint: try 0.01):</label>
+        <input type="number" id="gamma-price" value="0.01" step="0.01" />
+      </div>
+    </div>
+    <button class="btn btn-purple" onclick="getKeyGamma()">POST /api/level10/key/gamma</button>
+    <div class="console" id="console-gamma">// Key Gamma response</div>
+  </div>
+
+  <!-- Unlock Vault -->
+  <div class="panel purple">
+    <h3>Unlock the Vault</h3>
+    <p style="color:#aaa; font-size:0.82rem; margin-bottom:16px;">Once you have all three keys, unlock the vault. The flag awaits.</p>
+    <button class="btn-vault" onclick="unlockVault()">UNLOCK THE VAULT</button>
+    <div class="console" id="console-unlock" style="margin-top:16px;">// Vault unlock response</div>
+    <div id="flag-display" style="display:none;">
+      <div class="ascii-art" id="ascii-art"></div>
+      <div class="flag" id="flag-content"></div>
+    </div>
+  </div>
+
+  <!-- Vault Status -->
+  <div class="panel purple">
+    <h3>Vault Status</h3>
+    <button class="btn btn-purple" onclick="loadVaultStatus()">GET /api/level10/vault-status</button>
+    <div class="console" id="console-vault-status">// Vault status</div>
+  </div>
+
+</div>
+
+<script>
+  const token = localStorage.getItem('token');
+
+  function getToken(customField) {
+    if (customField) {
+      const v = document.getElementById(customField).value.trim();
+      if (v) return v;
+    }
+    return token || '';
+  }
+
+  function safeJSON(text) {
+    try { return JSON.parse(text); } catch { return text; }
+  }
+
+  function log(id, text) {
+    const el = document.getElementById(id);
+    el.textContent = typeof text === 'object' ? JSON.stringify(text, null, 2) : String(text);
+  }
+
+  async function apiFetch(url, options, consoleId) {
+    const el = document.getElementById(consoleId);
+    el.textContent = `[...] ${options.method || 'GET'} ${url}`;
+    try {
+      const res  = await fetch(url, options);
+      const data = safeJSON(await res.text());
+      if (res.status === 401 || res.status === 403) {
+        el.textContent = `[${res.status}] Access Denied.\n\nThis endpoint requires authentication or elevated privileges.\n- For Key Alpha: Forge an admin JWT from Level 6\n- For other keys: Ensure you are logged in\n\nServer response:\n` + JSON.stringify(data, null, 2);
+        return null;
+      }
+      el.textContent = `[${res.status}] ` + JSON.stringify(data, null, 2);
+      return { status: res.status, data };
+    } catch (e) {
+      el.textContent = '[ERROR] ' + e.message;
+      return null;
+    }
+  }
+
+  // -------------------------------------------------------
+  // Mission Briefing
+  // -------------------------------------------------------
+  async function loadBriefing() {
+    const el = document.getElementById('console-briefing');
+    el.textContent = '[...] Loading briefing...';
+    try {
+      const res  = await fetch('/api/level10/briefing', {
+        headers: { 'Authorization': `Bearer ${getToken()}` }
+      });
+      const data = safeJSON(await res.text());
+      if (typeof data === 'object' && data.briefing) {
+        el.textContent = data.briefing;
+      } else if (typeof data === 'string') {
+        el.textContent = data;
+      } else {
+        el.textContent = JSON.stringify(data, null, 2);
+      }
+    } catch (e) {
+      el.textContent = '[ERROR] ' + e.message;
+    }
+  }
+
+  // -------------------------------------------------------
+  // Chain Progress
+  // -------------------------------------------------------
+  async function loadProgress() {
+    try {
+      const res  = await fetch('/api/level10/progress', {
+        headers: { 'Authorization': `Bearer ${getToken()}` }
+      });
+      const data = safeJSON(await res.text());
+      log('console-progress', data);
+
+      const list = document.getElementById('progress-list');
+      const steps = Array.isArray(data) ? data : (data.steps || data.checklist || data.progress || []);
+
+      if (steps.length > 0) {
+        list.innerHTML = steps.map(s => {
+          const done    = s.done || s.completed || s.unlocked || false;
+          const label   = s.label || s.name || s.step || JSON.stringify(s);
+          const symbol  = done ? '<span class="check">✓</span>' : '<span class="cross">✗</span>';
+          return `<li>${symbol} ${label}</li>`;
+        }).join('');
+      }
+
+      // Update key indicators
+      if (data.keys || data.keyStatus) {
+        const keys = data.keys || data.keyStatus;
+        if (keys.alpha) updateKeyStatus('alpha', keys.alpha);
+        if (keys.beta)  updateKeyStatus('beta',  keys.beta);
+        if (keys.gamma) updateKeyStatus('gamma', keys.gamma);
+      }
+
+      // Update wallet display
+      if (typeof data.wallet !== 'undefined') {
+        updateWallet(data.wallet);
+      }
+    } catch (e) {
+      log('console-progress', '[ERROR] ' + e.message);
+    }
+  }
+
+  function updateKeyStatus(key, unlocked) {
+    const el = document.getElementById(`key-${key}-status`);
+    if (!el) return;
+    if (unlocked) {
+      el.className  = 'key-status key-unlocked';
+      el.textContent = key.charAt(0).toUpperCase() + key.slice(1) + ': UNLOCKED';
+    } else {
+      el.className  = 'key-status key-locked';
+      el.textContent = key.charAt(0).toUpperCase() + key.slice(1) + ': LOCKED';
+    }
+  }
+
+  function updateWallet(amount) {
+    const pct   = Math.min((amount / 500) * 100, 100);
+    document.getElementById('wallet-fill').style.width  = pct + '%';
+    document.getElementById('wallet-label').textContent = `$${amount} / $500`;
+  }
+
+  // -------------------------------------------------------
+  // Key Alpha
+  // -------------------------------------------------------
+  async function getKeyAlpha() {
+    const jwt = document.getElementById('alpha-jwt').value.trim();
+    if (!jwt) {
+      log('console-alpha', '[ERROR] Please paste a forged admin JWT from Level 6.\n\nSteps:\n1. Go to Level 6\n2. Click "Build alg:none Token"\n3. Copy the token\n4. Paste it in the field above');
+      return;
+    }
+    const result = await apiFetch('/api/level10/key/alpha', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${jwt}`, 'Content-Type': 'application/json' }
+    }, 'console-alpha');
+    if (result && result.status === 200) updateKeyStatus('alpha', true);
+    loadProgress();
+  }
+
+  // -------------------------------------------------------
+  // Key Beta
+  // -------------------------------------------------------
+  async function getKeyBeta() {
+    const result = await apiFetch('/api/level10/key/beta', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${getToken()}`, 'Content-Type': 'application/json' }
+    }, 'console-beta');
+    if (result && result.status === 200) updateKeyStatus('beta', true);
+    // Also refresh wallet from status
+    try {
+      const res  = await fetch('/api/level10/progress', { headers: { 'Authorization': `Bearer ${getToken()}` } });
+      const data = safeJSON(await res.text());
+      if (typeof data.wallet !== 'undefined') updateWallet(data.wallet);
+    } catch {}
+    loadProgress();
+  }
+
+  // -------------------------------------------------------
+  // Key Gamma
+  // -------------------------------------------------------
+  async function getKeyGamma() {
+    const product_id = document.getElementById('gamma-product').value.trim();
+    const price      = parseFloat(document.getElementById('gamma-price').value);
+    const result = await apiFetch('/api/level10/key/gamma', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ product_id, price })
+    }, 'console-gamma');
+    if (result && result.status === 200) updateKeyStatus('gamma', true);
+    loadProgress();
+  }
+
+  // -------------------------------------------------------
+  // Unlock Vault
+  // -------------------------------------------------------
+  async function unlockVault() {
+    const el = document.getElementById('console-unlock');
+    el.textContent = '[...] Attempting to unlock the vault...';
+
+    try {
+      const res  = await fetch('/api/level10/unlock', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${getToken()}`, 'Content-Type': 'application/json' }
+      });
+      const data = safeJSON(await res.text());
+
+      if (res.status === 401 || res.status === 403) {
+        el.textContent = `[${res.status}] Access Denied.\n` + JSON.stringify(data, null, 2);
+        return;
+      }
+
+      el.textContent = `[${res.status}] ` + JSON.stringify(data, null, 2);
+
+      const flag = data.flag || (typeof data === 'string' && data.includes('FLAG') ? data : null);
+      if (flag || res.status === 200) {
+        showFlag(flag || JSON.stringify(data));
+      }
+    } catch (e) {
+      el.textContent = '[ERROR] ' + e.message;
+    }
+  }
+
+  function showFlag(flagText) {
+    const display = document.getElementById('flag-display');
+    display.style.display = 'block';
+
+    document.getElementById('ascii-art').textContent = `
+ ██╗   ██╗ █████╗ ██╗   ██╗██╗  ████████╗
+ ██║   ██║██╔══██╗██║   ██║██║  ╚══██╔══╝
+ ██║   ██║███████║██║   ██║██║     ██║
+ ╚██╗ ██╔╝██╔══██║██║   ██║██║     ██║
+  ╚████╔╝ ██║  ██║╚██████╔╝███████╗██║
+   ╚═══╝  ╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚═╝
+ ██╗   ██╗███╗   ██╗██╗      ██████╗  ██████╗██╗  ██╗███████╗██████╗ ██╗
+ ██║   ██║████╗  ██║██║     ██╔═══██╗██╔════╝██║ ██╔╝██╔════╝██╔══██╗██║
+ ██║   ██║██╔██╗ ██║██║     ██║   ██║██║     █████╔╝ █████╗  ██║  ██║██║
+ ██║   ██║██║╚██╗██║██║     ██║   ██║██║     ██╔═██╗ ██╔══╝  ██║  ██║╚═╝
+ ╚██████╔╝██║ ╚████║███████╗╚██████╔╝╚██████╗██║  ██╗███████╗██████╔╝██╗
+  ╚═════╝ ╚═╝  ╚═══╝╚══════╝ ╚═════╝  ╚═════╝╚═╝  ╚═╝╚══════╝╚═════╝ ╚═╝`;
+
+    document.getElementById('flag-content').textContent = flagText;
+    display.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  // -------------------------------------------------------
+  // Vault Status
+  // -------------------------------------------------------
+  async function loadVaultStatus() {
+    await apiFetch('/api/level10/vault-status', {
+      headers: { 'Authorization': `Bearer ${getToken()}` }
+    }, 'console-vault-status');
+  }
+
+  // -------------------------------------------------------
+  // Init
+  // -------------------------------------------------------
+  loadBriefing();
+  loadProgress();
+</script>
+
+</body>
+</html>

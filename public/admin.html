@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: monospace; background: #0d0d0d; color: #e0e0e0; }
+    header { background: #110022; border-bottom: 2px solid #cc44ff; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header .title { color: #cc44ff; font-weight: bold; font-size: 1rem; letter-spacing: 1px; }
+    header a { color: #cc44ff; text-decoration: none; font-size: 0.85rem; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+    h2 { color: #cc44ff; margin-bottom: 8px; }
+    .subtitle { color: #666; margin-bottom: 24px; font-size: 0.85rem; }
+    .panel { background: #1a1a1a; border: 1px solid #440066; border-radius: 6px; padding: 20px; margin-bottom: 16px; }
+    .panel h3 { color: #cc44ff; margin-bottom: 12px; font-size: 0.95rem; }
+    label { display: block; margin-bottom: 4px; color: #aaa; font-size: 0.82rem; }
+    input, select, textarea { width: 100%; background: #111; border: 1px solid #333; color: #fff; padding: 8px; border-radius: 4px; margin-bottom: 12px; font-family: monospace; font-size: 0.9rem; }
+    .btn { background: #cc44ff; color: #fff; border: none; padding: 8px 18px; border-radius: 4px; cursor: pointer; font-family: monospace; font-weight: bold; }
+    .btn:hover { background: #aa33dd; }
+    .btn-green { background: #00ff88; color: #000; }
+    .btn-green:hover { background: #00cc70; }
+    .btn-red { background: #ff4444; color: #fff; }
+    .console { background: #0a0a0a; border: 1px solid #222; border-radius: 4px; padding: 14px; font-size: 0.78rem; color: #aaa; white-space: pre-wrap; min-height: 80px; max-height: 300px; overflow-y: auto; margin-top: 12px; }
+    .hint { background: #110022; border-left: 3px solid #cc44ff; padding: 10px 14px; margin-bottom: 16px; font-size: 0.82rem; color: #cc44ff; }
+    .flag { background: #0d0020; border: 2px solid #cc44ff; border-radius: 4px; padding: 10px; color: #cc44ff; font-weight: bold; margin-top: 8px; text-align: center; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    /* Table styles */
+    .table-wrapper { overflow-x: auto; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.78rem; min-width: 600px; }
+    thead tr { background: #110022; }
+    th { color: #cc44ff; padding: 8px 10px; text-align: left; border-bottom: 1px solid #440066; white-space: nowrap; }
+    td { padding: 7px 10px; border-bottom: 1px solid #1a1a1a; color: #e0e0e0; word-break: break-all; }
+    tr:hover td { background: #111; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 0.72rem; font-weight: bold; }
+    .badge-admin { background: #2a0044; color: #cc44ff; border: 1px solid #440066; }
+    .badge-user  { background: #001a0d; color: #00ff88; border: 1px solid #004422; }
+    .badge-red   { background: #1a0000; color: #ff4444; border: 1px solid #440000; }
+    /* JWT Override */
+    .jwt-bar { background: #0d0020; border: 1px solid #cc44ff; border-radius: 6px; padding: 16px; margin-bottom: 20px; }
+    .jwt-bar label { color: #cc44ff; font-weight: bold; margin-bottom: 8px; }
+    .jwt-bar .row { display: flex; gap: 10px; align-items: flex-start; }
+    .jwt-bar input { margin-bottom: 0; flex: 1; }
+    .warning { background: #1a0000; border: 1px solid #ff4444; border-radius: 4px; padding: 10px 14px; margin-bottom: 16px; font-size: 0.82rem; color: #ff6666; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="title">ADMIN DASHBOARD</span>
+  <div style="display:flex; gap:20px; align-items:center;">
+    <a href="level6.html">Forge Token (L6)</a>
+    <a href="index.html">← Lab Home</a>
+  </div>
+</header>
+
+<div class="container">
+  <h2>Admin Dashboard</h2>
+  <p class="subtitle">Full administrative access panel. All endpoints require admin role.</p>
+
+  <div class="warning">
+    This panel requires admin role. Either login as admin or forge a JWT from Level 6 using alg:none with role:admin.
+    All requests on this page use the Custom JWT Override below.
+  </div>
+
+  <div class="hint">
+    No admin account? Go to Level 6, click "Build alg:none Token", copy the forged token, and paste it below.
+  </div>
+
+  <!-- Custom JWT Override -->
+  <div class="jwt-bar">
+    <label>Custom JWT Override (used for ALL admin requests):</label>
+    <div class="row">
+      <input type="text" id="admin-jwt" placeholder="Paste forged admin JWT here (alg:none, role:admin)..." />
+      <button class="btn btn-green" onclick="loadFromStorage()">Load from localStorage</button>
+    </div>
+    <div style="color:#666; font-size:0.78rem; margin-top:6px;">
+      Current active token: <span id="active-token-preview" style="color:#cc44ff;">(none)</span>
+    </div>
+  </div>
+
+  <!-- User Management -->
+  <div class="panel">
+    <h3>User Management</h3>
+    <button class="btn" onclick="loadUsers()">GET /api/level7/admin/users</button>
+    <div class="table-wrapper" id="users-table-wrapper"></div>
+    <div class="console" id="console-users">// User list will appear here</div>
+  </div>
+
+  <!-- All Orders -->
+  <div class="panel">
+    <h3>All Orders</h3>
+    <button class="btn" onclick="loadOrders()">GET /api/level7/admin/orders</button>
+    <div class="table-wrapper" id="orders-table-wrapper"></div>
+    <div class="console" id="console-orders">// Orders will appear here</div>
+  </div>
+
+  <!-- Adjust Balance -->
+  <div class="panel">
+    <h3>Adjust User Balance</h3>
+    <div class="grid2">
+      <div>
+        <label>User ID:</label>
+        <input type="text" id="bal-user-id" placeholder="e.g. user-001" value="user-001" />
+      </div>
+      <div>
+        <label>Amount (positive = add, negative = subtract):</label>
+        <input type="number" id="bal-amount" placeholder="e.g. 500" value="500" />
+      </div>
+    </div>
+    <button class="btn" onclick="adjustBalance()">POST /api/level7/admin/adjust-balance</button>
+    <div class="console" id="console-balance">// Response</div>
+  </div>
+
+  <!-- Generate Coupon -->
+  <div class="panel">
+    <h3>Generate Coupon</h3>
+    <div class="grid3">
+      <div>
+        <label>Coupon Code:</label>
+        <input type="text" id="coup-code" placeholder="e.g. ADMINCODE" value="ADMINCODE" />
+      </div>
+      <div>
+        <label>Discount Value:</label>
+        <input type="number" id="coup-discount" placeholder="e.g. 100" value="100" />
+      </div>
+      <div>
+        <label>Type:</label>
+        <select id="coup-type">
+          <option value="percent">percent</option>
+          <option value="flat">flat</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn" onclick="generateCoupon()">POST /api/level7/admin/generate-coupon</button>
+    <div class="console" id="console-coupon">// Response</div>
+  </div>
+
+  <!-- Promote User -->
+  <div class="panel">
+    <h3>Promote User to Admin</h3>
+    <label>User ID to Promote:</label>
+    <input type="text" id="promote-user-id" placeholder="e.g. user-002" value="user-002" style="max-width:300px;" />
+    <button class="btn btn-red" onclick="promoteUser()">POST /api/level7/admin/promote</button>
+    <div class="console" id="console-promote">// Response</div>
+  </div>
+
+  <!-- Get Admin Flag -->
+  <div class="panel">
+    <h3>Get Admin Flag</h3>
+    <p style="color:#aaa; font-size:0.82rem; margin-bottom:12px;">Retrieve the admin flag — only accessible with a valid admin JWT.</p>
+    <button class="btn btn-green" onclick="getAdminFlag()">GET /api/level7/admin/flag</button>
+    <div class="console" id="console-flag">// Flag will appear here</div>
+    <div id="flag-box" style="display:none;"></div>
+  </div>
+
+</div>
+
+<script>
+  // -------------------------------------------------------
+  // Helpers
+  // -------------------------------------------------------
+  function getToken() {
+    const override = document.getElementById('admin-jwt').value.trim();
+    return override || localStorage.getItem('token') || '';
+  }
+
+  function updateTokenPreview() {
+    const t = getToken();
+    const preview = document.getElementById('active-token-preview');
+    if (t) {
+      preview.textContent = t.length > 60 ? t.substring(0, 60) + '...' : t;
+    } else {
+      preview.textContent = '(none — requests will fail)';
+    }
+  }
+
+  document.getElementById('admin-jwt').addEventListener('input', updateTokenPreview);
+
+  function loadFromStorage() {
+    const t = localStorage.getItem('token') || '';
+    document.getElementById('admin-jwt').value = t;
+    updateTokenPreview();
+  }
+
+  function safeJSON(text) {
+    try { return JSON.parse(text); } catch { return text; }
+  }
+
+  function log(id, data, isError) {
+    const el     = document.getElementById(id);
+    const prefix = isError ? '[ERROR] ' : '[OK] ';
+    el.textContent = prefix + (typeof data === 'object' ? JSON.stringify(data, null, 2) : String(data));
+  }
+
+  async function apiFetch(url, options, consoleId) {
+    const el = document.getElementById(consoleId);
+    el.textContent = `[...] ${options.method || 'GET'} ${url}`;
+    try {
+      const res  = await fetch(url, options);
+      const data = safeJSON(await res.text());
+      if (res.status === 401 || res.status === 403) {
+        el.textContent = `[${res.status}] Access Denied — Admin role required.\n\nTo fix:\n  1. Open Level 6 in a new tab\n  2. Click "Build alg:none Token"\n  3. Copy the forged JWT\n  4. Paste it into the "Custom JWT Override" field at the top of this page\n\nServer response:\n` + JSON.stringify(data, null, 2);
+        return null;
+      }
+      el.textContent = `[${res.status}] ` + JSON.stringify(data, null, 2);
+      return { status: res.status, data };
+    } catch (e) {
+      el.textContent = '[ERROR] ' + e.message;
+      return null;
+    }
+  }
+
+  function buildTable(rows) {
+    if (!rows || rows.length === 0) return '<p style="color:#666; padding:8px;">No records found.</p>';
+    const cols = Object.keys(rows[0]);
+    const header = `<thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>`;
+    const body   = `<tbody>${rows.map(row => {
+      const cells = cols.map(c => {
+        let val = row[c];
+        if (c === 'role') {
+          const cls = val === 'admin' ? 'badge-admin' : 'badge-user';
+          return `<td><span class="badge ${cls}">${val}</span></td>`;
+        }
+        if (c === 'password' || c === 'passwordHash') {
+          return `<td><span style="color:#ff6666; font-size:0.72rem;">${String(val).substring(0, 30)}...</span></td>`;
+        }
+        if (c === 'wallet' || c === 'amount' || c === 'total') {
+          return `<td><span style="color:#00ff88;">$${val}</span></td>`;
+        }
+        if (c === 'status') {
+          const cls = val === 'completed' ? 'badge-user' : (val === 'pending' ? '' : 'badge-red');
+          return `<td><span class="badge ${cls}">${val}</span></td>`;
+        }
+        return `<td>${val !== null && val !== undefined ? val : '—'}</td>`;
+      });
+      return `<tr>${cells.join('')}</tr>`;
+    }).join('')}</tbody>`;
+    return `<table>${header}${body}</table>`;
+  }
+
+  // -------------------------------------------------------
+  // User Management
+  // -------------------------------------------------------
+  async function loadUsers() {
+    const result = await apiFetch('/api/level7/admin/users', {
+      headers: { 'Authorization': `Bearer ${getToken()}` }
+    }, 'console-users');
+
+    if (!result) return;
+    const rows = Array.isArray(result.data) ? result.data : (result.data.users || []);
+    if (rows.length > 0) {
+      document.getElementById('users-table-wrapper').innerHTML = buildTable(rows);
+    }
+  }
+
+  // -------------------------------------------------------
+  // All Orders
+  // -------------------------------------------------------
+  async function loadOrders() {
+    const result = await apiFetch('/api/level7/admin/orders', {
+      headers: { 'Authorization': `Bearer ${getToken()}` }
+    }, 'console-orders');
+
+    if (!result) return;
+    const rows = Array.isArray(result.data) ? result.data : (result.data.orders || []);
+    if (rows.length > 0) {
+      document.getElementById('orders-table-wrapper').innerHTML = buildTable(rows);
+    }
+  }
+
+  // -------------------------------------------------------
+  // Adjust Balance
+  // -------------------------------------------------------
+  async function adjustBalance() {
+    const user_id = document.getElementById('bal-user-id').value.trim();
+    const amount  = parseFloat(document.getElementById('bal-amount').value);
+    if (!user_id) { log('console-balance', 'User ID is required.', true); return; }
+    await apiFetch('/api/level7/admin/adjust-balance', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id, amount })
+    }, 'console-balance');
+  }
+
+  // -------------------------------------------------------
+  // Generate Coupon
+  // -------------------------------------------------------
+  async function generateCoupon() {
+    const code     = document.getElementById('coup-code').value.trim();
+    const discount = parseFloat(document.getElementById('coup-discount').value);
+    const type     = document.getElementById('coup-type').value;
+    if (!code) { log('console-coupon', 'Coupon code is required.', true); return; }
+    await apiFetch('/api/level7/admin/generate-coupon', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, discount, type })
+    }, 'console-coupon');
+  }
+
+  // -------------------------------------------------------
+  // Promote User
+  // -------------------------------------------------------
+  async function promoteUser() {
+    const user_id = document.getElementById('promote-user-id').value.trim();
+    if (!user_id) { log('console-promote', 'User ID is required.', true); return; }
+    await apiFetch('/api/level7/admin/promote', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${getToken()}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ user_id })
+    }, 'console-promote');
+  }
+
+  // -------------------------------------------------------
+  // Get Admin Flag
+  // -------------------------------------------------------
+  async function getAdminFlag() {
+    const result = await apiFetch('/api/level7/admin/flag', {
+      headers: { 'Authorization': `Bearer ${getToken()}` }
+    }, 'console-flag');
+
+    if (!result) return;
+
+    const flag = result.data.flag || (typeof result.data === 'string' && result.data.includes('FLAG') ? result.data : null);
+    if (flag) {
+      const box = document.getElementById('flag-box');
+      box.style.display = 'block';
+      box.innerHTML     = `<div class="flag">${flag}</div>`;
+    }
+  }
+
+  // -------------------------------------------------------
+  // Init
+  // -------------------------------------------------------
+  updateTokenPreview();
+</script>
+
+</body>
+</html>
